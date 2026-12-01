@@ -5,9 +5,17 @@ import ResetPasswordRequest from '../components/ResetPasswordRequest.vue'
 import ResetPasswordConfirm from '../components/ResetPasswordConfirm.vue'
 import profile from '../components/UserProfile.vue'
 import HomePage from '../components/HomePage.vue'
+import ReservationForm from '../components/ReservationForm.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+
+    if (to.name === 'reservation' || from.name === 'reservation') {
+      return to.hash ? { el: to.hash } : { top: 0 }
+    }
+  },
   routes: [
     {
       path: '/profile',
@@ -20,6 +28,11 @@ const router = createRouter({
     {
       path: '/register',
       component: RegisterForm
+    },
+    {
+      path: '/reservation',
+      name: 'reservation',
+      component: ReservationForm
     },
     {
       path : '/resetPassword',

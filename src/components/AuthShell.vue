@@ -3,7 +3,7 @@ import './auth.css'
 
 withDefaults(
   defineProps<{
-    eyebrow: string
+    eyebrow?: string
     title: string
     description?: string
     image?: string
@@ -27,8 +27,8 @@ withDefaults(
       <div class="auth-visual-shade"></div>
       <div class="auth-visual-copy">
         <p>Hotel Element · Pardubice</p>
-        <h2>{{ visualTitle }}</h2>
-        <span>{{ visualText }}</span>
+        <h2 v-if="visualTitle">{{ visualTitle }}</h2>
+        <span v-if="visualText">{{ visualText }}</span>
       </div>
     </aside>
 
@@ -37,7 +37,7 @@ withDefaults(
         <RouterLink to="/" class="auth-back">Zpět na hotel</RouterLink>
 
         <header class="auth-heading">
-          <p class="auth-eyebrow">{{ eyebrow }}</p>
+          <p v-if="eyebrow" class="auth-eyebrow">{{ eyebrow }}</p>
           <h1 class="auth-title">{{ title }}</h1>
           <p v-if="description" class="auth-description">{{ description }}</p>
         </header>

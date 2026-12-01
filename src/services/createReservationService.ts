@@ -1,20 +1,13 @@
-import {apiFetch} from "./apifetchWithCsrfService"
-import {RoomType} from "../components/enums/RoomType"
-import type {CreateReservationDto} from "../components/dtos/CreateReservationDto"
+import { apiFetch } from './apifetchWithCsrfService'
+import type { CreateReservationDto } from '../components/dtos/CreateReservationDto'
 
+export async function createReservation(reservationDto: CreateReservationDto): Promise<{ id: number }> {
+  const response = await apiFetch('/reservation/create', {
+    method: 'PUT',
+    requiresAuth: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(reservationDto),
+  })
 
-export async function createReservation(reservationDto : CreateReservationDto) {
-    const response = await apiFetch('/reservation/create', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(reservationDto)
-    })
-
-    if(!response.ok) {
-        throw new Error("Nepodařilo se vytvořit rezervaci.");
-    }
-
-    return response;
+  return response.json()
 }

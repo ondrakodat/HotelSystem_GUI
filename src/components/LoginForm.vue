@@ -30,7 +30,7 @@ async function Login() {
   try {
     const response = await loginPerson(AuthDto)
     console.log('Přihlášení proběhlo úspěšně', response)
-    await router.push({ path: '/' })
+    await router.push(route.query.next === '/reservation' ? '/reservation' : '/')
   } catch (error) {
     console.error('Chyba při přihlášení:', error)
     errorMessage.value = 'Přihlášení se nezdařilo. '

@@ -76,7 +76,7 @@ function closeMenu() {
           </RouterLink>
 
           <RouterLink
-            to="/#pokoje"
+            to="/reservation"
             class="reservation-button"
             @click="closeMenu"
           >
