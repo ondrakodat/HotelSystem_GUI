@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useAuthStore } from '../stores/authStores'
 import { RoomType, roomTypeLabels } from './enums/RoomType'
 
+const authStore = useAuthStore()
 const restaurantSlide = ref(0)
 const wellnessSlide = ref(0)
 
@@ -204,7 +206,8 @@ function nextRestaurant() {
         </div>
         <div class="section-sidecopy">
           <p>Dvě restaurace, dva odlišné pohledy na sezónní kuchyni a jeden společný základ: poctivé suroviny.</p>
-          <a class="outline-link" href="#kontakt">Rezervovat stůl</a>
+          <RouterLink v-if="authStore.isAuthenticated" class="outline-link" to="/profile">Rezervovat stůl</RouterLink>
+          <a v-else class="outline-link" href="#kontakt">Rezervovat stůl</a>
         </div>
       </div>
 

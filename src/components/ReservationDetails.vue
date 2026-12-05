@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ReservationMealPackage from './ReservationMealPackage.vue'
+import ReservationServiceBookings from './ReservationServiceBookings.vue'
 import type { ReservationDto } from './dtos/ReservationDto'
 
 const props = defineProps<{ reservation: ReservationDto; open?: boolean }>()
@@ -54,6 +55,8 @@ const nights = computed(() => {
       <p class="reservation-extras-title">Poznámka k rezervaci</p>
       <p class="reservation-note-text">{{ reservation.note }}</p>
     </div>
+
+    <ReservationServiceBookings v-if="reservation.servicesAvailable !== undefined" :reservation="reservation" />
   </details>
 </template>
 
