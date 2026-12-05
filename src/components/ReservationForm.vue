@@ -2,10 +2,10 @@
 import { computed, nextTick, ref } from 'vue'
 import { createReservation } from '../services/createReservationService'
 import { useAuthStore } from '../stores/authStores'
+import { getHotelDate } from '../utils/hotelDate'
 import AuthShell from './AuthShell.vue'
 import { roomTypeLabels, type RoomType } from './enums/RoomType'
 
-const hotelDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' })
 const authStore = useAuthStore()
 const roomType = ref<RoomType | ''>('')
 const startOfReservation = ref('')
@@ -13,7 +13,7 @@ const endOfReservation = ref('')
 const members = ref<number | ''>(1)
 const earlyCheckIn = ref(false)
 const lateCheckOut = ref(false)
-const earliestArrival = ref(hotelDate.format(new Date()))
+const earliestArrival = ref(getHotelDate())
 const earliestDeparture = computed(() => {
   const date = new Date(startOfReservation.value || earliestArrival.value)
   date.setUTCDate(date.getUTCDate() + 1)
@@ -30,7 +30,7 @@ async function reserveRoom() {
   if (isSubmitting.value || authStore.isAuthenticated !== true) return
 
   errorMessage.value = ''
-  earliestArrival.value = hotelDate.format(new Date())
+  earliestArrival.value = getHotelDate()
 
   if (!roomType.value) {
     errorMessage.value = 'Vyberte typ pokoje.'

@@ -1,15 +1,27 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { loadUserReservations } from '../services/loadUserReservations'
+import { getHotelDate } from '../utils/hotelDate'
 import type { ReservationDto } from './dtos/ReservationDto'
 import { roomTypeLabels } from './enums/RoomType'
 
 const reservations = ref<ReservationDto[]>([])
+const period = ref<'all' | 'current' | 'past'>('all')
 const loading = ref(true)
 const loadFailed = ref(false)
 const stayDate = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeZone: 'UTC' })
 const price = new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK' })
 const paymentStatuses = { UNPAID: 'Nezaplaceno' } satisfies Record<ReservationDto['paymentStatus'], string>
+
+const visibleReservations = computed(() => {
+  if (period.value === 'all') return reservations.value
+
+  const today = getHotelDate()
+  return reservations.value.filter((reservation) => {
+    const hasEnded = reservation.endOfReservation < today
+    return period.value === 'past' ? hasEnded : !hasEnded
+  })
+})
 
 async function loadReservations() {
   try {
@@ -28,14 +40,26 @@ onMounted(loadReservations)
   <section aria-labelledby="profile-reservations-title">
     <h3 id="profile-reservations-title" class="profile-section-title">Moje rezervace</h3>
 
+    <div v-if="reservations.length > 0" class="auth-field auth-field--fixed reservation-filter">
+      <label for="profile-reservation-period">Zobrazit rezervace</label>
+      <select id="profile-reservation-period" v-model="period">
+        <option value="all">Všechny</option>
+        <option value="current">Aktuální a budoucí</option>
+        <option value="past">Minulé</option>
+      </select>
+    </div>
+
     <p v-if="loading" class="auth-message" role="status">Načítání rezervací…</p>
     <p v-else-if="loadFailed" class="auth-error" role="alert">
       Rezervace se nepodařilo načíst. Zkuste obnovit stránku.
     </p>
     <p v-else-if="reservations.length === 0" class="auth-message">Zatím nemáte žádné rezervace.</p>
+    <p v-else-if="visibleReservations.length === 0" class="auth-message" role="status">
+      Pro vybrané období nemáte žádné rezervace.
+    </p>
 
     <ul v-else class="reservation-list">
-      <li v-for="reservation in reservations" :key="reservation.id" class="reservation-card">
+      <li v-for="reservation in visibleReservations" :key="reservation.id" class="reservation-card">
         <h4>Rezervace č. {{ reservation.id }}</h4>
         <p v-if="reservation.roomType" class="reservation-room">
           {{ roomTypeLabels[reservation.roomType] }}
@@ -76,6 +100,10 @@ onMounted(loadReservations)
 </template>
 
 <style scoped>
+.reservation-filter {
+  max-width: 20rem;
+}
+
 .reservation-list {
   display: grid;
   gap: 1rem;
