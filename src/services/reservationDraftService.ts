@@ -1,4 +1,4 @@
-import type { CreateReservationDto } from '../components/dtos/CreateReservationDto'
+import { RESERVATION_NOTE_MAX_LENGTH, type CreateReservationDto } from '../components/dtos/CreateReservationDto'
 import { isRoomType, type RoomType } from '../components/enums/RoomType'
 
 const storageKey = 'hotel-reservation-draft'
@@ -6,6 +6,7 @@ const storageKey = 'hotel-reservation-draft'
 export interface ReservationDraft extends Omit<CreateReservationDto, 'roomType' | 'members'> {
   roomType: RoomType | ''
   members: number | ''
+  note: string
 }
 
 export function emptyReservationDraft(): ReservationDraft {
@@ -16,6 +17,7 @@ export function emptyReservationDraft(): ReservationDraft {
     members: 1,
     earlyCheckIn: false,
     lateCheckOut: false,
+    note: '',
   }
 }
 
@@ -41,6 +43,7 @@ export function loadReservationDraft(): ReservationDraft {
         : emptyDraft.members,
       earlyCheckIn: saved.earlyCheckIn === true,
       lateCheckOut: saved.lateCheckOut === true,
+      note: typeof saved.note === 'string' ? saved.note.slice(0, RESERVATION_NOTE_MAX_LENGTH) : '',
     }
   } catch {
     return emptyDraft

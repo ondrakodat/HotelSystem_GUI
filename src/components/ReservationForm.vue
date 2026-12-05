@@ -11,12 +11,13 @@ import {
 import { useAuthStore } from '../stores/authStores'
 import { getHotelDate } from '../utils/hotelDate'
 import AuthShell from './AuthShell.vue'
+import { RESERVATION_NOTE_MAX_LENGTH } from './dtos/CreateReservationDto'
 import { isRoomType, roomTypeLabels } from './enums/RoomType'
 
 const authStore = useAuthStore()
 const route = useRoute()
 const draft = reactive(loadReservationDraft())
-const { roomType, startOfReservation, endOfReservation, members, earlyCheckIn, lateCheckOut } = toRefs(draft)
+const { roomType, startOfReservation, endOfReservation, members, earlyCheckIn, lateCheckOut, note } = toRefs(draft)
 const earliestArrival = ref(getHotelDate())
 const earliestDeparture = computed(() => {
   const date = new Date(startOfReservation.value || earliestArrival.value)
@@ -79,6 +80,7 @@ async function reserveRoom() {
       members: members.value,
       earlyCheckIn: earlyCheckIn.value,
       lateCheckOut: lateCheckOut.value,
+      note: note.value.trim() || undefined,
     })
     reservationId.value = reservation.id
     clearReservationDraft()
@@ -194,6 +196,20 @@ async function startNewReservation() {
             </label>
           </div>
         </fieldset>
+
+        <div class="auth-field auth-field--fixed auth-form-wide reservation-note">
+          <label for="reservation-note">Poznámka k rezervaci (nepovinná)</label>
+          <textarea
+            id="reservation-note"
+            v-model="note"
+            rows="3"
+            :maxlength="RESERVATION_NOTE_MAX_LENGTH"
+            aria-describedby="reservation-note-length"
+          ></textarea>
+          <p id="reservation-note-length" class="reservation-note-length">
+            {{ note.length }} / {{ RESERVATION_NOTE_MAX_LENGTH }} znaků
+          </p>
+        </div>
       </fieldset>
 
       <p v-if="errorMessage" class="auth-error" role="alert">{{ errorMessage }}</p>
@@ -267,6 +283,31 @@ async function startNewReservation() {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem 1.5rem;
+}
+
+.reservation-note textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #aaa9a1;
+  border-radius: 0;
+  color: var(--auth-ink);
+  background: transparent;
+  font: inherit;
+  resize: vertical;
+}
+
+.reservation-note textarea:focus {
+  outline: 1px solid var(--auth-coral);
+  border-color: var(--auth-coral);
+}
+
+.reservation-note-length {
+  margin: 0.4rem 0 0;
+  color: #6e726b;
+  font-size: 0.76rem;
+  text-align: end;
 }
 
 .reservation-link {

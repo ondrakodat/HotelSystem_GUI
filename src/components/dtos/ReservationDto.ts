@@ -12,6 +12,7 @@ export interface ReservationDto {
   plannedCheckOut: string
   earlyCheckIn: boolean
   lateCheckOut: boolean
+  note?: string | null
   cancelledAt?: string | null
   cancellable?: boolean
 }

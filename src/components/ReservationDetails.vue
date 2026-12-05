@@ -41,6 +41,11 @@ const nights = computed(() => {
       <li v-if="reservation.lateCheckOut">Pozdější odjezd</li>
     </ul>
     <p v-else class="reservation-extras">Bez doplňkových služeb.</p>
+
+    <div v-if="reservation.note" class="reservation-note">
+      <p class="reservation-extras-title">Poznámka k rezervaci</p>
+      <p class="reservation-note-text">{{ reservation.note }}</p>
+    </div>
   </details>
 </template>
 
@@ -79,5 +84,15 @@ summary {
 
 ul.reservation-extras {
   padding-inline-start: 1.25rem;
+}
+
+.reservation-note {
+  margin-top: 1rem;
+}
+
+.reservation-note-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 </style>
