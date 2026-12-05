@@ -12,6 +12,7 @@ import { loginPerson } from '../services/authService'
 import { createReservation } from '../services/createReservationService'
 import { loadUserProfile } from '../services/loadUserProfile'
 import { loadUserReservations } from '../services/loadUserReservations'
+import { clearReservationDraft } from '../services/reservationDraftService'
 import { useAuthStore } from '../stores/authStores'
 
 // Vite transforms the catalog page's static media URLs into imports during tests.
@@ -48,7 +49,11 @@ async function mountHotel(path: string, signedIn: boolean) {
   return { wrapper, router, authStore }
 }
 
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  clearReservationDraft()
+  vi.clearAllMocks()
+  vi.useRealTimers()
+})
 
 describe('Reservation navigation', () => {
   it('preselects the room from the catalog and opens the created reservation in the profile', async () => {
@@ -97,12 +102,18 @@ describe('Reservation navigation', () => {
       expect(wrapper.get('details[open]').element.closest('li')?.querySelector('h4')?.textContent?.trim())
         .toBe('Rezervace č. 42')
       expect(document.activeElement?.id).toBe('profile-reservation-42')
+
+      await router.push('/reservation')
+      expect(wrapper.get<HTMLInputElement>('#reservation-arrival').element.value).toBe('')
+      expect(wrapper.get<HTMLSelectElement>('#reservation-room').element.value).toBe('')
     } finally {
       wrapper.unmount()
     }
   })
 
-  it('carries the selected room through email login and ignores unknown room types', async () => {
+  it('restores the draft after leaving the form and after email login', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-01-09T12:00:00Z'))
     const { wrapper, router, authStore } = await mountHotel('/reservation?roomType=DOUBLE_BED', false)
     vi.mocked(loginPerson).mockImplementationOnce(async () => {
       authStore.login(email)
@@ -110,6 +121,19 @@ describe('Reservation navigation', () => {
     })
 
     try {
+      expect(wrapper.get<HTMLFieldSetElement>('.reservation-fields').element.disabled).toBe(false)
+      await wrapper.get('#reservation-arrival').setValue('2027-01-12')
+      await wrapper.get('#reservation-departure').setValue('2027-01-14')
+      await wrapper.get('#reservation-guests').setValue('2')
+      await wrapper.get('.reservation-extras input').setValue(true)
+      await wrapper.get('form').trigger('submit')
+      expect(createReservation).not.toHaveBeenCalled()
+
+      await router.push('/')
+      await router.push('/reservation')
+      expect(wrapper.get<HTMLInputElement>('#reservation-arrival').element.value).toBe('2027-01-12')
+      expect(wrapper.get<HTMLSelectElement>('#reservation-room').element.value).toBe(RoomType.DOUBLE_BED)
+
       await wrapper.get('a[href^="/login"]').trigger('click')
       await flushPromises()
       expect(router.currentRoute.value.query).toEqual({ next: '/reservation', roomType: RoomType.DOUBLE_BED })
@@ -120,9 +144,13 @@ describe('Reservation navigation', () => {
       await flushPromises()
       expect(router.currentRoute.value.fullPath).toBe('/reservation?roomType=DOUBLE_BED')
       expect(wrapper.get<HTMLSelectElement>('#reservation-room').element.value).toBe(RoomType.DOUBLE_BED)
+      expect(wrapper.get<HTMLInputElement>('#reservation-arrival').element.value).toBe('2027-01-12')
+      expect(wrapper.get<HTMLInputElement>('#reservation-departure').element.value).toBe('2027-01-14')
+      expect(wrapper.get<HTMLInputElement>('#reservation-guests').element.value).toBe('2')
+      expect(wrapper.get<HTMLInputElement>('.reservation-extras input').element.checked).toBe(true)
 
       await router.push('/reservation?roomType=STUDIO')
-      expect(wrapper.get<HTMLSelectElement>('#reservation-room').element.value).toBe('')
+      expect(wrapper.get<HTMLSelectElement>('#reservation-room').element.value).toBe(RoomType.DOUBLE_BED)
     } finally {
       wrapper.unmount()
     }

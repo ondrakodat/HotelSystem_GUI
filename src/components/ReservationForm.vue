@@ -1,20 +1,22 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, toRefs, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { createReservation } from '../services/createReservationService'
+import {
+  clearReservationDraft,
+  emptyReservationDraft,
+  loadReservationDraft,
+  saveReservationDraft,
+} from '../services/reservationDraftService'
 import { useAuthStore } from '../stores/authStores'
 import { getHotelDate } from '../utils/hotelDate'
 import AuthShell from './AuthShell.vue'
-import { isRoomType, roomTypeLabels, type RoomType } from './enums/RoomType'
+import { isRoomType, roomTypeLabels } from './enums/RoomType'
 
 const authStore = useAuthStore()
 const route = useRoute()
-const roomType = ref<RoomType | ''>('')
-const startOfReservation = ref('')
-const endOfReservation = ref('')
-const members = ref<number | ''>(1)
-const earlyCheckIn = ref(false)
-const lateCheckOut = ref(false)
+const draft = reactive(loadReservationDraft())
+const { roomType, startOfReservation, endOfReservation, members, earlyCheckIn, lateCheckOut } = toRefs(draft)
 const earliestArrival = ref(getHotelDate())
 const earliestDeparture = computed(() => {
   const date = new Date(startOfReservation.value || earliestArrival.value)
@@ -28,8 +30,12 @@ const reservationId = ref<number | null>(null)
 const confirmation = ref<HTMLElement | null>(null)
 const roomSelect = ref<HTMLSelectElement | null>(null)
 
+watch(draft, (value) => {
+  if (reservationId.value === null) saveReservationDraft(value)
+})
+
 watch(() => route.query.roomType, (value) => {
-  roomType.value = isRoomType(value) ? value : ''
+  if (isRoomType(value)) roomType.value = value
 }, { immediate: true })
 
 async function reserveRoom() {
@@ -75,6 +81,7 @@ async function reserveRoom() {
       lateCheckOut: lateCheckOut.value,
     })
     reservationId.value = reservation.id
+    clearReservationDraft()
     await nextTick()
     confirmation.value?.focus()
   } catch (error) {
@@ -87,12 +94,7 @@ async function reserveRoom() {
 }
 
 async function startNewReservation() {
-  roomType.value = ''
-  startOfReservation.value = ''
-  endOfReservation.value = ''
-  members.value = 1
-  earlyCheckIn.value = false
-  lateCheckOut.value = false
+  Object.assign(draft, emptyReservationDraft())
   reservationId.value = null
   await nextTick()
   roomSelect.value?.focus()
@@ -127,13 +129,13 @@ async function startNewReservation() {
 
     <form v-else class="auth-form" :aria-busy="isSubmitting" @submit.prevent="reserveRoom">
       <p v-if="authStore.isAuthenticated === false" class="auth-message">
-        Pro vytvoření rezervace se přihlaste ke svému účtu.
+        Vyplňte údaje o pobytu. Po přihlášení můžete pokračovat v rozpracované rezervaci.
       </p>
 
       <fieldset
         class="auth-form auth-form--grid reservation-fields"
         aria-label="Údaje o pobytu"
-        :disabled="authStore.isAuthenticated !== true || isSubmitting"
+        :disabled="isSubmitting"
       >
         <div class="auth-field auth-field--fixed">
           <label for="reservation-room">Typ pokoje</label>
