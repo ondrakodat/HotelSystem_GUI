@@ -1,4 +1,4 @@
-export type StayServiceType = 'HORIZONT' | 'PANORAMA'
+export type StayServiceType = 'HORIZONT' | 'PANORAMA' | 'POOL' | 'SAUNA' | 'MASSAGE' | 'FITNESS'
 
 export interface StayServiceOption {
   type: StayServiceType

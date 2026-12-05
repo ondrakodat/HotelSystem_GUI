@@ -28,18 +28,21 @@ afterEach(() => {
 })
 
 describe('ReservationServiceBookings', () => {
-  it('books a table using a free slot from the active reservation', async () => {
+  it.each([
+    { type: 'HORIZONT', category: 'RESTAURANT', name: 'Restaurace Horizont', guests: 2, success: 'Stůl byl rezervován.' },
+    { type: 'MASSAGE', category: 'WELLNESS', name: 'Masáže', guests: 1, success: 'Wellness služba byla rezervována.' },
+  ] as const)('books $name using a free slot from the active reservation', async ({ type, category, name, guests, success }) => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2027-01-10T12:00:00Z'))
     const startsAt = '2027-01-12T17:00:00'
     const endsAt = '2027-01-12T18:30:00'
     vi.mocked(loadStayServices).mockResolvedValueOnce({
-      options: [{ type: 'HORIZONT', category: 'RESTAURANT', name: 'Restaurace Horizont', bookable: true }],
+      options: [{ type, category, name, bookable: true }],
       bookings: [],
     })
-    vi.mocked(loadStayServiceSlots).mockResolvedValueOnce([{ startsAt, endsAt, availableGuests: 2 }])
+    vi.mocked(loadStayServiceSlots).mockResolvedValueOnce([{ startsAt, endsAt, availableGuests: guests }])
       .mockResolvedValueOnce([])
-    vi.mocked(bookStayService).mockResolvedValueOnce({ id: 1, type: 'HORIZONT', startsAt, endsAt, guests: 2 })
+    vi.mocked(bookStayService).mockResolvedValueOnce({ id: 1, type, startsAt, endsAt, guests })
 
     const wrapper = mount(ReservationServiceBookings, { props: { reservation } })
     try {
@@ -49,17 +52,17 @@ describe('ReservationServiceBookings', () => {
       await flushPromises()
       expect(loadStayServices).toHaveBeenCalledWith(21)
 
-      await wrapper.get('#stay-service-21').setValue('HORIZONT')
+      await wrapper.get('#stay-service-21').setValue(type)
       await flushPromises()
-      expect(loadStayServiceSlots).toHaveBeenCalledWith(21, 'HORIZONT', '2027-01-12')
+      expect(loadStayServiceSlots).toHaveBeenCalledWith(21, type, '2027-01-12')
       await wrapper.get('#stay-slot-21').setValue(startsAt)
-      await wrapper.get('#stay-guests-21').setValue('2')
+      await wrapper.get('#stay-guests-21').setValue(String(guests))
       await wrapper.get('form').trigger('submit')
       await flushPromises()
 
-      expect(bookStayService).toHaveBeenCalledWith(21, { type: 'HORIZONT', startsAt, guests: 2 })
-      expect(wrapper.get('.stay-booking-list').text()).toContain('Restaurace Horizont')
-      expect(wrapper.text()).toContain('Stůl byl rezervován.')
+      expect(bookStayService).toHaveBeenCalledWith(21, { type, startsAt, guests })
+      expect(wrapper.get('.stay-booking-list').text()).toContain(name)
+      expect(wrapper.text()).toContain(success)
     } finally {
       wrapper.unmount()
     }

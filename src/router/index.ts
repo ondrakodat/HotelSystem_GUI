@@ -12,7 +12,7 @@ const router = createRouter({
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
 
-    if (to.name === 'reservation' || from.name === 'reservation') {
+    if (to.name === 'reservation' || from.name === 'reservation' || to.path === '/profile') {
       return to.hash ? { el: to.hash } : { top: 0 }
     }
   },

@@ -21,10 +21,13 @@ const slotError = ref('')
 const refreshSlots = ref(0)
 const booking = ref(false)
 const bookingError = ref('')
-const booked = ref(false)
+const bookingSuccess = ref('')
 const stayDate = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeZone: 'UTC' })
 
 const options = computed(() => overview.value?.options.filter((option) => option.bookable) ?? [])
+const restaurantOptions = computed(() => options.value.filter((option) => option.category === 'RESTAURANT'))
+const wellnessOptions = computed(() => options.value.filter((option) => option.category === 'WELLNESS'))
+const isWellness = computed(() => wellnessOptions.value.some((option) => option.type === type.value))
 const selectedSlot = computed(() => slots.value.find((slot) => slot.startsAt === startsAt.value))
 
 function serviceName(service: StayServiceType) {
@@ -78,16 +81,16 @@ async function saveBooking() {
 
   booking.value = true
   bookingError.value = ''
-  booked.value = false
+  bookingSuccess.value = ''
   try {
     const saved = await bookStayService(props.reservation.id, { type: type.value, startsAt: slot.startsAt, guests: guests.value })
     overview.value.bookings = [...overview.value.bookings.filter((item) => item.id !== saved.id), saved]
       .sort((first, second) => first.startsAt.localeCompare(second.startsAt))
-    booked.value = true
+    bookingSuccess.value = isWellness.value ? 'Wellness služba byla rezervována.' : 'Stůl byl rezervován.'
   } catch (error) {
     bookingError.value = error instanceof Error && error.message !== 'Internal server error'
       ? error.message
-      : 'Stůl se nepodařilo rezervovat.'
+      : 'Službu se nepodařilo rezervovat.'
   } finally {
     refreshSlots.value++
     booking.value = false
@@ -97,10 +100,10 @@ async function saveBooking() {
 
 <template>
   <details class="stay-service-bookings" @toggle="handleToggle">
-    <summary>Rezervace stolu</summary>
-    <p v-if="loading" class="auth-message" role="status">Načítání restaurací…</p>
+    <summary>Restaurace a wellness</summary>
+    <p v-if="loading" class="auth-message" role="status">Načítání služeb…</p>
     <div v-else-if="loadFailed">
-      <p class="auth-error" role="alert">Rezervace restaurací se nepodařilo načíst.</p>
+      <p class="auth-error" role="alert">Rezervace služeb se nepodařilo načíst.</p>
       <button class="stay-booking-retry" type="button" @click="loadOverview">Zkusit znovu</button>
     </div>
 
@@ -117,16 +120,21 @@ async function saveBooking() {
         </li>
       </ul>
       <p v-if="reservation.cancelledAt && overview.bookings.length > 0" class="auth-message">
-        Rezervace stolů byly stornovány spolu s pobytem.
+        Rezervace služeb byly stornovány spolu s pobytem.
       </p>
 
       <form v-if="reservation.servicesAvailable && options.length > 0" @submit.prevent="saveBooking">
-        <fieldset class="auth-form auth-form--grid stay-booking-fields" aria-label="Rezervace stolu" :disabled="booking">
+        <fieldset class="auth-form auth-form--grid stay-booking-fields" aria-label="Rezervace služby" :disabled="booking">
           <div class="auth-field auth-field--fixed">
-            <label :for="`stay-service-${reservation.id}`">Restaurace</label>
+            <label :for="`stay-service-${reservation.id}`">Služba</label>
             <select :id="`stay-service-${reservation.id}`" v-model="type" required>
-              <option value="" disabled>Vyberte restauraci</option>
-              <option v-for="option in options" :key="option.type" :value="option.type">{{ option.name }}</option>
+              <option value="" disabled>Vyberte restauraci nebo wellness</option>
+              <optgroup v-if="restaurantOptions.length" label="Restaurace">
+                <option v-for="option in restaurantOptions" :key="option.type" :value="option.type">{{ option.name }}</option>
+              </optgroup>
+              <optgroup v-if="wellnessOptions.length" label="Wellness">
+                <option v-for="option in wellnessOptions" :key="option.type" :value="option.type">{{ option.name }}</option>
+              </optgroup>
             </select>
           </div>
           <div class="auth-field auth-field--fixed">
@@ -136,9 +144,12 @@ async function saveBooking() {
           </div>
 
           <p v-if="loadingSlots" class="auth-message auth-form-wide" role="status">Načítání volných termínů…</p>
-          <p v-else-if="slotError" class="auth-error auth-form-wide" role="alert">{{ slotError }}</p>
+          <div v-else-if="slotError" class="auth-form-wide">
+            <p class="auth-error" role="alert">{{ slotError }}</p>
+            <button class="stay-booking-retry" type="button" @click="refreshSlots++">Zkusit znovu</button>
+          </div>
           <p v-else-if="type && date && slots.length === 0" class="auth-message auth-form-wide">
-            Na tento den nejsou volné stoly.
+            Pro tento den nejsou volné termíny.
           </p>
           <template v-if="slots.length > 0">
             <div class="auth-field auth-field--fixed">
@@ -157,12 +168,15 @@ async function saveBooking() {
             </div>
           </template>
           <button v-if="selectedSlot" class="auth-submit auth-form-wide" type="submit">
-            {{ booking ? 'Rezervuji stůl…' : 'Rezervovat stůl' }}
+            <template v-if="booking">Rezervuji…</template>
+            <template v-else-if="isWellness">Rezervovat wellness</template>
+            <template v-else>Rezervovat stůl</template>
           </button>
         </fieldset>
       </form>
-      <p v-else-if="overview.bookings.length === 0" class="auth-message">K pobytu zatím není rezervován stůl.</p>
-      <p v-if="booked" class="auth-success" role="status">Stůl byl rezervován.</p>
+      <p v-else-if="reservation.servicesAvailable" class="auth-message">Rezervace služeb jsou momentálně nedostupné.</p>
+      <p v-else-if="overview.bookings.length === 0" class="auth-message">K pobytu zatím nejsou rezervované služby.</p>
+      <p v-if="bookingSuccess" class="auth-success" role="status">{{ bookingSuccess }}</p>
       <p v-if="bookingError" class="auth-error" role="alert">{{ bookingError }}</p>
     </template>
   </details>

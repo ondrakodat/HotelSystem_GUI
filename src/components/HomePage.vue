@@ -255,6 +255,9 @@ function nextRestaurant() {
       <div class="wellness-heading">
         <p class="eyebrow eyebrow--light">Wellness & pohyb</p>
         <h2 id="wellness-title">Zpomalit.<br /><em>Vydechnout.</em><br />Začít znovu.</h2>
+        <RouterLink v-if="authStore.isAuthenticated" class="outline-link outline-link--light" to="/profile">
+          Rezervovat wellness
+        </RouterLink>
       </div>
 
       <div class="wellness-stage">
@@ -437,6 +440,7 @@ function nextRestaurant() {
 .wellness { display: grid; grid-template-columns: minmax(18rem, .7fr) minmax(24rem, 1.3fr); grid-template-rows: auto auto; gap: 3rem clamp(3rem, 7vw, 8rem); color: #fff; background: #4f5b48; }
 .wellness-heading h2 { margin: 1.5rem 0 0; font-size: clamp(3.5rem, 6.8vw, 7.2rem); line-height: .9; }
 .wellness-heading h2 em { color: #dce4cf; }
+.wellness-heading .outline-link { margin-top: 1.75rem; }
 .wellness-stage { position: relative; min-height: 38rem; overflow: hidden; }
 .wellness-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .wellness-caption { position: absolute; right: 1.5rem; bottom: 1.5rem; left: 1.5rem; padding: 1.5rem; background: rgba(14, 18, 13, .76); backdrop-filter: blur(14px); }
