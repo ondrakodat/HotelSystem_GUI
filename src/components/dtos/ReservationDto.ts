@@ -8,4 +8,8 @@ export interface ReservationDto {
   members: number
   totalPrice: number
   paymentStatus: 'UNPAID'
+  checkIn: string
+  plannedCheckOut: string
+  earlyCheckIn: boolean
+  lateCheckOut: boolean
 }

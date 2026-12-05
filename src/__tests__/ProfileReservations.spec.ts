@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ProfileReservations from '../components/ProfileReservations.vue'
+import ReservationDetails from '../components/ReservationDetails.vue'
 import type { ReservationDto } from '../components/dtos/ReservationDto'
 import { RoomType } from '../components/enums/RoomType'
 import { loadUserReservations } from '../services/loadUserReservations'
@@ -18,6 +19,10 @@ describe('ProfileReservations', () => {
       members: 2,
       totalPrice: 2400,
       paymentStatus: 'UNPAID',
+      checkIn: '2027-01-09T14:00:00',
+      plannedCheckOut: '2027-01-10T11:00:00',
+      earlyCheckIn: false,
+      lateCheckOut: false,
     } satisfies Partial<ReservationDto>
     vi.mocked(loadUserReservations).mockResolvedValueOnce([
       { ...reservation, id: 3, startOfReservation: '2027-01-12', endOfReservation: '2027-01-13' },
@@ -37,6 +42,33 @@ describe('ProfileReservations', () => {
 
       await filter.setValue('past')
       expect(reservationHeadings()).toEqual(['Rezervace č. 1'])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('shows the booked times and extras in the expandable detail', () => {
+    const reservation: ReservationDto = {
+      id: 1,
+      roomType: RoomType.DOUBLE_BED,
+      startOfReservation: '2027-03-27',
+      endOfReservation: '2027-03-29',
+      members: 2,
+      totalPrice: 2400,
+      paymentStatus: 'UNPAID',
+      checkIn: '2027-03-27T10:00:00',
+      plannedCheckOut: '2027-03-29T15:00:00',
+      earlyCheckIn: true,
+      lateCheckOut: true,
+    }
+    const wrapper = mount(ReservationDetails, { props: { reservation } })
+    try {
+      expect(wrapper.get('summary').text()).toBe('Detail rezervace')
+      expect(wrapper.findAll('time').map((time) => time.text())).toEqual(['10:00', '15:00'])
+      expect(wrapper.findAll('dd')[2]?.text()).toBe('2')
+      expect(wrapper.findAll('li').map((extra) => extra.text())).toEqual([
+        'Dřívější příjezd', 'Pozdější odjezd',
+      ])
     } finally {
       wrapper.unmount()
     }

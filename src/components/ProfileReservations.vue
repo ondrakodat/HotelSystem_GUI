@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { loadUserReservations } from '../services/loadUserReservations'
 import { getHotelDate } from '../utils/hotelDate'
+import ReservationDetails from './ReservationDetails.vue'
 import type { ReservationDto } from './dtos/ReservationDto'
 import { roomTypeLabels } from './enums/RoomType'
 
@@ -94,6 +95,7 @@ onMounted(loadReservations)
             <dd>{{ paymentStatuses[reservation.paymentStatus] }}</dd>
           </div>
         </dl>
+        <ReservationDetails :reservation="reservation" />
       </li>
     </ul>
   </section>
