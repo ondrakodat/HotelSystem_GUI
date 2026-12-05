@@ -4,11 +4,13 @@ import { useRouter } from 'vue-router'
 import { loadUserProfile } from '../services/loadUserProfile'
 import { logoutPerson } from '../services/authService'
 import AuthShell from './AuthShell.vue'
+import ProfileReservations from './ProfileReservations.vue'
 
 const email = ref('')
 const firstname = ref('')
 const lastName = ref('')
 const loading = ref(true)
+const loadFailed = ref(false)
 const loggingOut = ref(false)
 const router = useRouter()
 
@@ -30,6 +32,7 @@ async function loadProfile() {
     firstname.value = profile.firstname
     lastName.value = profile.lastname
   } catch (error) {
+    loadFailed.value = true
     console.error('Chyba při načítání profilu:', error)
   } finally {
     loading.value = false
@@ -43,7 +46,7 @@ onMounted(loadProfile)
   <AuthShell
     eyebrow="Váš prostor"
     title="Osobní účet"
-    description="Kontaktní údaje spojené s vaším účtem Hotelu Element."
+    description="Kontaktní údaje a rezervace vašeho účtu v Hotelu Element."
     image="/images/Apartma/Restaurace_Panorama.jpg"
     visual-title="Element, připravený pro vás."
     visual-text="Váš osobní prostor pro klidnější plánování budoucích pobytů."
@@ -53,6 +56,8 @@ onMounted(loadProfile)
       <div class="profile-spinner" aria-hidden="true"></div>
       Načítání profilu…
     </div>
+
+    <p v-else-if="loadFailed" class="auth-error" role="alert">Profil se nepodařilo načíst.</p>
 
     <div v-else class="profile-content">
       <div class="profile-header">
@@ -97,6 +102,14 @@ onMounted(loadProfile)
           {{ loggingOut ? 'Odhlašování…' : 'Odhlásit se' }}
         </button>
       </div>
+
+      <ProfileReservations class="profile-reservations" />
     </div>
   </AuthShell>
 </template>
+
+<style scoped>
+.profile-reservations {
+  grid-column: 1 / -1;
+}
+</style>

@@ -3,14 +3,8 @@ import { computed, nextTick, ref } from 'vue'
 import { createReservation } from '../services/createReservationService'
 import { useAuthStore } from '../stores/authStores'
 import AuthShell from './AuthShell.vue'
-import { RoomType } from './enums/RoomType'
+import { roomTypeLabels, type RoomType } from './enums/RoomType'
 
-const roomTypes = {
-  [RoomType.SINGLE_BED]: 'Jednolůžkový pokoj',
-  [RoomType.DOUBLE_BED]: 'Dvoulůžkový pokoj',
-  [RoomType.FAMILY]: 'Rodinný pokoj',
-  [RoomType.APARTMA]: 'Apartmá',
-}
 const hotelDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' })
 const authStore = useAuthStore()
 const roomType = ref<RoomType | ''>('')
@@ -131,7 +125,7 @@ async function startNewReservation() {
           <label for="reservation-room">Typ pokoje</label>
           <select id="reservation-room" ref="roomSelect" v-model="roomType" required>
             <option value="" disabled>Vyberte pokoj</option>
-            <option v-for="(label, type) in roomTypes" :key="type" :value="type">
+            <option v-for="(label, type) in roomTypeLabels" :key="type" :value="type">
               {{ label }}
             </option>
           </select>

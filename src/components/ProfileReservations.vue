@@ -1,0 +1,115 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { loadUserReservations } from '../services/loadUserReservations'
+import type { ReservationDto } from './dtos/ReservationDto'
+import { roomTypeLabels } from './enums/RoomType'
+
+const reservations = ref<ReservationDto[]>([])
+const loading = ref(true)
+const loadFailed = ref(false)
+const stayDate = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeZone: 'UTC' })
+const price = new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK' })
+const paymentStatuses = { UNPAID: 'Nezaplaceno' } satisfies Record<ReservationDto['paymentStatus'], string>
+
+async function loadReservations() {
+  try {
+    reservations.value = await loadUserReservations()
+  } catch {
+    loadFailed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadReservations)
+</script>
+
+<template>
+  <section aria-labelledby="profile-reservations-title">
+    <h3 id="profile-reservations-title" class="profile-section-title">Moje rezervace</h3>
+
+    <p v-if="loading" class="auth-message" role="status">Načítání rezervací…</p>
+    <p v-else-if="loadFailed" class="auth-error" role="alert">
+      Rezervace se nepodařilo načíst. Zkuste obnovit stránku.
+    </p>
+    <p v-else-if="reservations.length === 0" class="auth-message">Zatím nemáte žádné rezervace.</p>
+
+    <ul v-else class="reservation-list">
+      <li v-for="reservation in reservations" :key="reservation.id" class="reservation-card">
+        <h4>Rezervace č. {{ reservation.id }}</h4>
+        <p v-if="reservation.roomType" class="reservation-room">
+          {{ roomTypeLabels[reservation.roomType] }}
+        </p>
+        <dl class="reservation-details">
+          <div>
+            <dt class="profile-label">Příjezd</dt>
+            <dd>
+              <time :datetime="reservation.startOfReservation">
+                {{ stayDate.format(new Date(reservation.startOfReservation)) }}
+              </time>
+            </dd>
+          </div>
+          <div>
+            <dt class="profile-label">Odjezd</dt>
+            <dd>
+              <time :datetime="reservation.endOfReservation">
+                {{ stayDate.format(new Date(reservation.endOfReservation)) }}
+              </time>
+            </dd>
+          </div>
+          <div>
+            <dt class="profile-label">Počet hostů</dt>
+            <dd>{{ reservation.members }}</dd>
+          </div>
+          <div>
+            <dt class="profile-label">Celková cena</dt>
+            <dd>{{ price.format(reservation.totalPrice) }}</dd>
+          </div>
+          <div>
+            <dt class="profile-label">Stav platby</dt>
+            <dd>{{ paymentStatuses[reservation.paymentStatus] }}</dd>
+          </div>
+        </dl>
+      </li>
+    </ul>
+  </section>
+</template>
+
+<style scoped>
+.reservation-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reservation-card {
+  padding: 1.25rem;
+  border: 1px solid #c4c1b8;
+}
+
+.reservation-card h4 {
+  margin: 0;
+  font-family: 'Iowan Old Style', Baskerville, serif;
+  font-size: 1.4rem;
+  font-weight: 400;
+}
+
+.reservation-room {
+  margin: 0.25rem 0 0;
+  color: #5e625b;
+}
+
+.reservation-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 1rem 0 0;
+}
+
+.reservation-details dd {
+  margin: 0.2rem 0 0;
+  font-weight: 650;
+}
+</style>

@@ -1,0 +1,11 @@
+import type { RoomType } from '../enums/RoomType'
+
+export interface ReservationDto {
+  id: number
+  roomType: RoomType | null
+  startOfReservation: string
+  endOfReservation: string
+  members: number
+  totalPrice: number
+  paymentStatus: 'UNPAID'
+}
