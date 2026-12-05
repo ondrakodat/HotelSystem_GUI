@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { loadUserReservations } from '../services/loadUserReservations'
 import { getHotelDate } from '../utils/hotelDate'
+import ReservationCancellation from './ReservationCancellation.vue'
 import ReservationDetails from './ReservationDetails.vue'
 import type { ReservationDto } from './dtos/ReservationDto'
 import { roomTypeLabels } from './enums/RoomType'
 
 const reservations = ref<ReservationDto[]>([])
-const period = ref<'all' | 'current' | 'past'>('all')
+const filter = ref<'all' | 'current' | 'past' | 'cancelled'>('all')
+const filterSelect = ref<HTMLSelectElement | null>(null)
+const cancelledReservationId = ref<number | null>(null)
 const loading = ref(true)
 const loadFailed = ref(false)
 const stayDate = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeZone: 'UTC' })
@@ -15,14 +18,25 @@ const price = new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK
 const paymentStatuses = { UNPAID: 'Nezaplaceno' } satisfies Record<ReservationDto['paymentStatus'], string>
 
 const visibleReservations = computed(() => {
-  if (period.value === 'all') return reservations.value
+  if (filter.value === 'all') return reservations.value
+  if (filter.value === 'cancelled') {
+    return reservations.value.filter((reservation) => reservation.cancelledAt)
+  }
 
   const today = getHotelDate()
   return reservations.value.filter((reservation) => {
+    if (reservation.cancelledAt) return false
     const hasEnded = reservation.endOfReservation < today
-    return period.value === 'past' ? hasEnded : !hasEnded
+    return filter.value === 'past' ? hasEnded : !hasEnded
   })
 })
+
+async function updateCancelledReservation(reservation: ReservationDto) {
+  reservations.value = reservations.value.map((current) => current.id === reservation.id ? reservation : current)
+  cancelledReservationId.value = reservation.id
+  await nextTick()
+  filterSelect.value?.focus()
+}
 
 async function loadReservations() {
   try {
@@ -42,13 +56,18 @@ onMounted(loadReservations)
     <h3 id="profile-reservations-title" class="profile-section-title">Moje rezervace</h3>
 
     <div v-if="reservations.length > 0" class="auth-field auth-field--fixed reservation-filter">
-      <label for="profile-reservation-period">Zobrazit rezervace</label>
-      <select id="profile-reservation-period" v-model="period">
+      <label for="profile-reservation-filter">Zobrazit rezervace</label>
+      <select id="profile-reservation-filter" ref="filterSelect" v-model="filter">
         <option value="all">Všechny</option>
         <option value="current">Aktuální a budoucí</option>
         <option value="past">Minulé</option>
+        <option value="cancelled">Stornované</option>
       </select>
     </div>
+
+    <p v-if="cancelledReservationId !== null" class="auth-success" role="status">
+      Rezervace č. {{ cancelledReservationId }} byla stornována.
+    </p>
 
     <p v-if="loading" class="auth-message" role="status">Načítání rezervací…</p>
     <p v-else-if="loadFailed" class="auth-error" role="alert">
@@ -56,12 +75,18 @@ onMounted(loadReservations)
     </p>
     <p v-else-if="reservations.length === 0" class="auth-message">Zatím nemáte žádné rezervace.</p>
     <p v-else-if="visibleReservations.length === 0" class="auth-message" role="status">
-      Pro vybrané období nemáte žádné rezervace.
+      Tomuto filtru neodpovídá žádná rezervace.
     </p>
 
     <ul v-else class="reservation-list">
       <li v-for="reservation in visibleReservations" :key="reservation.id" class="reservation-card">
         <h4>Rezervace č. {{ reservation.id }}</h4>
+        <p v-if="reservation.cancelledAt" class="reservation-status">
+          Stornováno
+          <time :datetime="reservation.cancelledAt">
+            {{ stayDate.format(new Date(reservation.cancelledAt.slice(0, 10))) }}
+          </time>
+        </p>
         <p v-if="reservation.roomType" class="reservation-room">
           {{ roomTypeLabels[reservation.roomType] }}
         </p>
@@ -96,6 +121,11 @@ onMounted(loadReservations)
           </div>
         </dl>
         <ReservationDetails :reservation="reservation" />
+        <ReservationCancellation
+          v-if="reservation.cancellable && !reservation.cancelledAt"
+          :reservation-id="reservation.id"
+          @cancelled="updateCancelledReservation"
+        />
       </li>
     </ul>
   </section>
@@ -129,6 +159,12 @@ onMounted(loadReservations)
 .reservation-room {
   margin: 0.25rem 0 0;
   color: #5e625b;
+}
+
+.reservation-status {
+  margin: 0.25rem 0 0;
+  color: #5e625b;
+  font-weight: 650;
 }
 
 .reservation-details {

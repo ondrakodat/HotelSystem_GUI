@@ -4,30 +4,38 @@ import ProfileReservations from '../components/ProfileReservations.vue'
 import ReservationDetails from '../components/ReservationDetails.vue'
 import type { ReservationDto } from '../components/dtos/ReservationDto'
 import { RoomType } from '../components/enums/RoomType'
+import { cancelReservation } from '../services/cancelReservationService'
 import { loadUserReservations } from '../services/loadUserReservations'
 
+vi.mock('../services/cancelReservationService')
 vi.mock('../services/loadUserReservations')
 
 afterEach(() => vi.useRealTimers())
+
+function createReservation(id: number, arrival: string, departure: string): ReservationDto {
+  return {
+    id,
+    roomType: RoomType.DOUBLE_BED,
+    startOfReservation: arrival,
+    endOfReservation: departure,
+    members: 2,
+    totalPrice: 2400,
+    paymentStatus: 'UNPAID',
+    checkIn: `${arrival}T14:00:00`,
+    plannedCheckOut: `${departure}T11:00:00`,
+    earlyCheckIn: false,
+    lateCheckOut: false,
+  }
+}
 
 describe('ProfileReservations', () => {
   it('filters past stays using the hotel date and keeps stays departing today current', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2027-01-09T23:15:00Z'))
-    const reservation = {
-      roomType: RoomType.DOUBLE_BED,
-      members: 2,
-      totalPrice: 2400,
-      paymentStatus: 'UNPAID',
-      checkIn: '2027-01-09T14:00:00',
-      plannedCheckOut: '2027-01-10T11:00:00',
-      earlyCheckIn: false,
-      lateCheckOut: false,
-    } satisfies Partial<ReservationDto>
     vi.mocked(loadUserReservations).mockResolvedValueOnce([
-      { ...reservation, id: 3, startOfReservation: '2027-01-12', endOfReservation: '2027-01-13' },
-      { ...reservation, id: 2, startOfReservation: '2027-01-09', endOfReservation: '2027-01-10' },
-      { ...reservation, id: 1, startOfReservation: '2027-01-08', endOfReservation: '2027-01-09' },
+      createReservation(3, '2027-01-12', '2027-01-13'),
+      createReservation(2, '2027-01-09', '2027-01-10'),
+      createReservation(1, '2027-01-08', '2027-01-09'),
     ])
 
     const wrapper = mount(ProfileReservations)
@@ -49,13 +57,7 @@ describe('ProfileReservations', () => {
 
   it('shows the booked times and extras in the expandable detail', () => {
     const reservation: ReservationDto = {
-      id: 1,
-      roomType: RoomType.DOUBLE_BED,
-      startOfReservation: '2027-03-27',
-      endOfReservation: '2027-03-29',
-      members: 2,
-      totalPrice: 2400,
-      paymentStatus: 'UNPAID',
+      ...createReservation(1, '2027-03-27', '2027-03-29'),
       checkIn: '2027-03-27T10:00:00',
       plannedCheckOut: '2027-03-29T15:00:00',
       earlyCheckIn: true,
@@ -69,6 +71,40 @@ describe('ProfileReservations', () => {
       expect(wrapper.findAll('li').map((extra) => extra.text())).toEqual([
         'Dřívější příjezd', 'Pozdější odjezd',
       ])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('cancels the stay after confirmation and keeps it in the cancelled filter', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-01-09T12:00:00Z'))
+    const reservation = { ...createReservation(1, '2027-01-12', '2027-01-13'), cancellable: true }
+    vi.mocked(loadUserReservations).mockResolvedValueOnce([reservation])
+    vi.mocked(cancelReservation).mockResolvedValueOnce({
+      ...reservation,
+      cancelledAt: '2027-01-09T13:00:00',
+      cancellable: false,
+    })
+
+    const wrapper = mount(ProfileReservations)
+    try {
+      await flushPromises()
+      const filter = wrapper.get('select')
+      await filter.setValue('current')
+      await wrapper.get('button').trigger('click')
+      expect(cancelReservation).not.toHaveBeenCalled()
+
+      const confirmButton = wrapper.get('.reservation-cancel-actions button:last-child')
+      await confirmButton.trigger('click')
+      await flushPromises()
+      expect(cancelReservation).toHaveBeenCalledWith(1)
+      expect(wrapper.text()).toContain('Rezervace č. 1 byla stornována.')
+      expect(wrapper.find('.reservation-card').exists()).toBe(false)
+
+      await filter.setValue('cancelled')
+      expect(wrapper.get('.reservation-card').text()).toContain('Stornováno')
+      expect(wrapper.find('button').exists()).toBe(false)
     } finally {
       wrapper.unmount()
     }
