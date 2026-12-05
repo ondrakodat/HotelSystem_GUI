@@ -13,6 +13,8 @@ export interface ReservationDto {
   earlyCheckIn: boolean
   lateCheckOut: boolean
   note?: string | null
+  mealPackage?: boolean
+  servicesAvailable?: boolean
   cancelledAt?: string | null
   cancellable?: boolean
 }

@@ -4,10 +4,12 @@ import ProfileReservations from '../components/ProfileReservations.vue'
 import ReservationDetails from '../components/ReservationDetails.vue'
 import type { ReservationDto } from '../components/dtos/ReservationDto'
 import { RoomType } from '../components/enums/RoomType'
+import { addMealPackage } from '../services/addMealPackageService'
 import { cancelReservation } from '../services/cancelReservationService'
 import { loadUserReservations } from '../services/loadUserReservations'
 
 vi.mock('../services/cancelReservationService')
+vi.mock('../services/addMealPackageService')
 vi.mock('../services/loadUserReservations')
 
 afterEach(() => vi.useRealTimers())
@@ -105,6 +107,23 @@ describe('ProfileReservations', () => {
       await filter.setValue('cancelled')
       expect(wrapper.get('.reservation-card').text()).toContain('Stornováno')
       expect(wrapper.find('button').exists()).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('adds the meal package to the selected stay in the profile', async () => {
+    const reservation = { ...createReservation(1, '2027-01-12', '2027-01-13'), servicesAvailable: true }
+    vi.mocked(loadUserReservations).mockResolvedValueOnce([reservation])
+    vi.mocked(addMealPackage).mockResolvedValueOnce({ ...reservation, mealPackage: true })
+
+    const wrapper = mount(ProfileReservations, { props: { requestedReservation: '1' } })
+    try {
+      await flushPromises()
+      await wrapper.get('.reservation-meal-package button').trigger('click')
+      await flushPromises()
+      expect(addMealPackage).toHaveBeenCalledWith(1)
+      expect(wrapper.get('.reservation-meal-package').text()).toContain('K pobytu je přidán All inclusive')
     } finally {
       wrapper.unmount()
     }

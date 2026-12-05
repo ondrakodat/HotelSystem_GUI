@@ -7,6 +7,7 @@ export interface ReservationDraft extends Omit<CreateReservationDto, 'roomType' 
   roomType: RoomType | ''
   members: number | ''
   note: string
+  mealPackage: boolean
 }
 
 export function emptyReservationDraft(): ReservationDraft {
@@ -18,6 +19,7 @@ export function emptyReservationDraft(): ReservationDraft {
     earlyCheckIn: false,
     lateCheckOut: false,
     note: '',
+    mealPackage: false,
   }
 }
 
@@ -44,6 +46,7 @@ export function loadReservationDraft(): ReservationDraft {
       earlyCheckIn: saved.earlyCheckIn === true,
       lateCheckOut: saved.lateCheckOut === true,
       note: typeof saved.note === 'string' ? saved.note.slice(0, RESERVATION_NOTE_MAX_LENGTH) : '',
+      mealPackage: saved.mealPackage === true,
     }
   } catch {
     return emptyDraft

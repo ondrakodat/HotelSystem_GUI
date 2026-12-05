@@ -72,6 +72,7 @@ describe('Reservation navigation', () => {
       earlyCheckIn: false,
       lateCheckOut: false,
       note: 'Prosíme o dětskou postýlku.\nPřijedeme kolem 18 hodin.',
+      mealPackage: true,
     }
     vi.mocked(createReservation).mockResolvedValueOnce({ id: reservation.id })
     vi.mocked(loadUserProfile).mockResolvedValueOnce({ email, firstname: 'Alex', lastname: 'Test' })
@@ -94,11 +95,13 @@ describe('Reservation navigation', () => {
       await wrapper.get('#reservation-departure').setValue(reservation.endOfReservation)
       expect(wrapper.get('#reservation-note').attributes('maxlength')).toBe('500')
       await wrapper.get('#reservation-note').setValue(`  ${reservation.note}  `)
+      await wrapper.get('#reservation-meal-package').setValue(true)
       await wrapper.get('form').trigger('submit')
       await flushPromises()
       expect(createReservation).toHaveBeenCalledWith(expect.objectContaining({
         roomType: RoomType.APARTMA,
         note: reservation.note,
+        mealPackage: true,
       }))
 
       await wrapper.get('a[href="/profile?reservation=42"]').trigger('click')
@@ -108,6 +111,7 @@ describe('Reservation navigation', () => {
       expect(wrapper.get('details[open]').element.closest('li')?.querySelector('h4')?.textContent?.trim())
         .toBe('Rezervace č. 42')
       expect(wrapper.get('details[open] .reservation-note-text').element.textContent).toBe(reservation.note)
+      expect(wrapper.get('details[open] .reservation-meal-package').text()).toContain('snídaně a večeře')
       expect(document.activeElement?.id).toBe('profile-reservation-42')
 
       await router.push('/reservation')
@@ -135,6 +139,7 @@ describe('Reservation navigation', () => {
       await wrapper.get('#reservation-guests').setValue('2')
       await wrapper.get('.reservation-extras input').setValue(true)
       await wrapper.get('#reservation-note').setValue('Přijedeme kolem 18 hodin.')
+      await wrapper.get('#reservation-meal-package').setValue(true)
       await wrapper.get('form').trigger('submit')
       expect(createReservation).not.toHaveBeenCalled()
 
@@ -158,6 +163,7 @@ describe('Reservation navigation', () => {
       expect(wrapper.get<HTMLInputElement>('#reservation-guests').element.value).toBe('2')
       expect(wrapper.get<HTMLInputElement>('.reservation-extras input').element.checked).toBe(true)
       expect(wrapper.get<HTMLTextAreaElement>('#reservation-note').element.value).toBe('Přijedeme kolem 18 hodin.')
+      expect(wrapper.get<HTMLInputElement>('#reservation-meal-package').element.checked).toBe(true)
 
       await router.push('/reservation?roomType=STUDIO')
       expect(wrapper.get<HTMLSelectElement>('#reservation-room').element.value).toBe(RoomType.DOUBLE_BED)

@@ -46,8 +46,12 @@ watch(requestedReservationId, async (id) => {
   }
 })
 
-async function updateCancelledReservation(reservation: ReservationDto) {
+function updateReservation(reservation: ReservationDto) {
   reservations.value = reservations.value.map((current) => current.id === reservation.id ? reservation : current)
+}
+
+async function updateCancelledReservation(reservation: ReservationDto) {
+  updateReservation(reservation)
   cancelledReservationId.value = reservation.id
   await nextTick()
   filterSelect.value?.focus()
@@ -140,7 +144,11 @@ onMounted(loadReservations)
             <dd>{{ paymentStatuses[reservation.paymentStatus] }}</dd>
           </div>
         </dl>
-        <ReservationDetails :reservation="reservation" :open="reservation.id === requestedReservationId" />
+        <ReservationDetails
+          :reservation="reservation"
+          :open="reservation.id === requestedReservationId"
+          @updated="updateReservation"
+        />
         <ReservationCancellation
           v-if="reservation.cancellable && !reservation.cancelledAt"
           :reservation-id="reservation.id"

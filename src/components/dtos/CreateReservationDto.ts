@@ -10,4 +10,5 @@ export interface CreateReservationDto {
   earlyCheckIn: boolean
   lateCheckOut: boolean
   note?: string
+  mealPackage?: boolean
 }

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import ReservationMealPackage from './ReservationMealPackage.vue'
 import type { ReservationDto } from './dtos/ReservationDto'
 
 const props = defineProps<{ reservation: ReservationDto; open?: boolean }>()
+const emit = defineEmits<{ updated: [reservation: ReservationDto] }>()
 const nights = computed(() => {
   const arrival = Date.parse(props.reservation.startOfReservation)
   const departure = Date.parse(props.reservation.endOfReservation)
@@ -41,6 +43,12 @@ const nights = computed(() => {
       <li v-if="reservation.lateCheckOut">Pozdější odjezd</li>
     </ul>
     <p v-else class="reservation-extras">Bez doplňkových služeb.</p>
+
+    <ReservationMealPackage
+      v-if="reservation.mealPackage || reservation.servicesAvailable"
+      :reservation="reservation"
+      @updated="emit('updated', $event)"
+    />
 
     <div v-if="reservation.note" class="reservation-note">
       <p class="reservation-extras-title">Poznámka k rezervaci</p>

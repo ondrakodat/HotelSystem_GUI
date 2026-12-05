@@ -17,7 +17,7 @@ import { isRoomType, roomTypeLabels } from './enums/RoomType'
 const authStore = useAuthStore()
 const route = useRoute()
 const draft = reactive(loadReservationDraft())
-const { roomType, startOfReservation, endOfReservation, members, earlyCheckIn, lateCheckOut, note } = toRefs(draft)
+const { roomType, startOfReservation, endOfReservation, members, earlyCheckIn, lateCheckOut, note, mealPackage } = toRefs(draft)
 const earliestArrival = ref(getHotelDate())
 const earliestDeparture = computed(() => {
   const date = new Date(startOfReservation.value || earliestArrival.value)
@@ -81,6 +81,7 @@ async function reserveRoom() {
       earlyCheckIn: earlyCheckIn.value,
       lateCheckOut: lateCheckOut.value,
       note: note.value.trim() || undefined,
+      mealPackage: mealPackage.value,
     })
     reservationId.value = reservation.id
     clearReservationDraft()
@@ -193,6 +194,10 @@ async function startNewReservation() {
             <label class="remember-option">
               <input v-model="lateCheckOut" type="checkbox" />
               <span>Pozdější odjezd do 15.00</span>
+            </label>
+            <label class="remember-option">
+              <input id="reservation-meal-package" v-model="mealPackage" type="checkbox" />
+              <span>All inclusive (snídaně a večeře)</span>
             </label>
           </div>
         </fieldset>
