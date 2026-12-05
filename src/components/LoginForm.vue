@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { loginPerson } from '../services/authService'
 import { useRoute, useRouter } from 'vue-router'
 import AuthShell from './AuthShell.vue'
+import { isRoomType } from './enums/RoomType'
 
 const email = ref('')
 const secret = ref('')
@@ -30,7 +31,10 @@ async function Login() {
   try {
     const response = await loginPerson(AuthDto)
     console.log('Přihlášení proběhlo úspěšně', response)
-    await router.push(route.query.next === '/reservation' ? '/reservation' : '/')
+    const roomType = route.query.roomType
+    await router.push(route.query.next === '/reservation'
+      ? { path: '/reservation', query: { roomType: isRoomType(roomType) ? roomType : undefined } }
+      : '/')
   } catch (error) {
     console.error('Chyba při přihlášení:', error)
     errorMessage.value = 'Přihlášení se nezdařilo. '

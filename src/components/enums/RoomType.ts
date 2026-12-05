@@ -11,3 +11,7 @@ export const roomTypeLabels = {
   [RoomType.FAMILY]: 'Rodinný pokoj',
   [RoomType.APARTMA]: 'Apartmá',
 }
+
+export function isRoomType(value: unknown): value is RoomType {
+  return Object.values(RoomType).some((type) => type === value)
+}

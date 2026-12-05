@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { RoomType, roomTypeLabels } from './enums/RoomType'
 
 const restaurantSlide = ref(0)
 const wellnessSlide = ref(0)
@@ -23,7 +24,8 @@ const restaurants = [
 
 const rooms = [
   {
-    name: 'Jednolůžkový pokoj',
+    name: roomTypeLabels[RoomType.SINGLE_BED],
+    roomType: RoomType.SINGLE_BED,
     meta: 'Pro klidný sólo pobyt',
     description: 'Promyšlený prostor s pracovním místem a výhledem do okolní krajiny.',
     image: '/images/Jednoluzkovy/Jednoluzkovy.jpg',
@@ -31,19 +33,22 @@ const rooms = [
     facts: ['18 m²', 'Queen bed', 'Snídaně v ceně'],
   },
   {
-    name: 'Dvoulůžkový pokoj',
+    name: roomTypeLabels[RoomType.DOUBLE_BED],
+    roomType: RoomType.DOUBLE_BED,
     meta: 'Pro dva',
     description: 'Měkké textilie, velká postel a dostatek soukromí pro společný odpočinek.',
     image: '/images/Dvouluzkovy/Dvouluzkovy.jpg',
   },
   {
     name: 'Studio',
+    roomType: null,
     meta: 'Pro delší zastavení',
     description: 'Vzdušný pokoj s obytnou částí pro páry i malé rodiny.',
     image: '/images/Studio/Studio.jpg',
   },
   {
-    name: 'Apartmá',
+    name: roomTypeLabels[RoomType.APARTMA],
+    roomType: RoomType.APARTMA,
     meta: 'Nejvíce prostoru',
     description: 'Oddělená ložnice, obývací část a soukromí pro pomalé dny.',
     image: '/images/Apartma/Apartma.jpg',
@@ -161,7 +166,13 @@ function nextRestaurant() {
                 <ul aria-label="Vybavení pokoje">
                   <li v-for="fact in room.facts" :key="fact">{{ fact }}</li>
                 </ul>
-                <span class="room-cta" aria-hidden="true">Prohlédnout pokoj <b>↗</b></span>
+                <RouterLink
+                  class="room-cta"
+                  :to="{ name: 'reservation', query: { roomType: room.roomType } }"
+                  :aria-label="`Rezervovat tento pokoj (${room.name})`"
+                >
+                  Rezervovat tento pokoj <b aria-hidden="true">↗</b>
+                </RouterLink>
               </div>
             </div>
           </template>
@@ -169,8 +180,18 @@ function nextRestaurant() {
             <p>{{ room.meta }}</p>
             <h3>{{ room.name }}</h3>
             <span>{{ room.description }}</span>
+            <RouterLink
+              v-if="room.roomType"
+              class="room-cta"
+              :to="{ name: 'reservation', query: { roomType: room.roomType } }"
+              :aria-label="`Rezervovat tento pokoj (${room.name})`"
+            >
+              Rezervovat tento pokoj <b aria-hidden="true">↗</b>
+            </RouterLink>
+            <a v-else class="room-cta" href="#kontakt" :aria-label="`Zjistit více o pokoji ${room.name}`">
+              Zjistit více <b aria-hidden="true">↗</b>
+            </a>
           </div>
-          <a href="#kontakt" :aria-label="`Zjistit více o pokoji ${room.name}`">Zjistit více</a>
         </article>
       </div>
     </section>
@@ -372,7 +393,7 @@ function nextRestaurant() {
 .room-meta h3 { margin: 0; font-family: 'Iowan Old Style', Baskerville, serif; font-size: clamp(2.2rem, 4vw, 4rem); font-weight: 400; letter-spacing: -.035em; }
 .room-meta span { display: block; max-width: 27rem; max-height: 0; margin-top: 0; overflow: hidden; opacity: 0; line-height: 1.6; transition: opacity 300ms ease, max-height 300ms ease, margin 300ms ease; }
 .room-card:hover .room-meta span, .room-card:focus-within .room-meta span { max-height: 6rem; margin-top: .75rem; opacity: .82; }
-.room-card > a { position: absolute; inset: 0; color: transparent; font-size: 0; }
+.room-meta .room-cta { margin-top: .85rem; }
 .room-card--featured { isolation: isolate; }
 .room-card--featured .room-shade { background: linear-gradient(180deg, rgba(10, 12, 9, .48) 0%, rgba(10, 12, 9, .03) 42%, rgba(10, 12, 9, .35) 100%); }
 .room-featured-top { position: absolute; z-index: 1; top: 1.75rem; right: 1.75rem; left: 1.75rem; display: flex; align-items: center; justify-content: space-between; padding-bottom: .9rem; border-bottom: 1px solid rgba(255, 255, 255, .48); }
@@ -386,13 +407,14 @@ function nextRestaurant() {
 .room-price strong { display: block; color: var(--coral); font-family: 'Iowan Old Style', Baskerville, serif; font-size: clamp(1.3rem, 2vw, 1.75rem); font-weight: 400; }
 .room-price span { color: #72766f; font-size: .72rem; }
 .room-featured-description { max-width: 33rem; margin: 1.15rem 0 1.35rem; color: #555951; font-size: .92rem; line-height: 1.65; }
-.room-featured-footer { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-top: 1rem; border-top: 1px solid rgba(22, 25, 22, .18); }
+.room-featured-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; padding-top: 1rem; border-top: 1px solid rgba(22, 25, 22, .18); }
 .room-featured-footer ul { display: flex; flex-wrap: wrap; gap: .55rem 1.15rem; margin: 0; padding: 0; list-style: none; }
 .room-featured-footer li { position: relative; padding-left: .75rem; color: #555951; font-size: .72rem; }
 .room-featured-footer li::before { position: absolute; top: .45em; left: 0; width: .28rem; height: .28rem; border-radius: 50%; background: var(--coral); content: ''; }
-.room-cta { display: flex; flex: 0 0 auto; align-items: center; gap: .75rem; font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.room-cta { display: inline-flex; min-height: 2.75rem; align-items: center; gap: .75rem; color: inherit; font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-decoration: none; text-transform: uppercase; }
+.room-cta:hover, .room-cta:focus-visible { text-decoration: underline; text-underline-offset: .3em; }
 .room-cta b { display: grid; width: 2.2rem; height: 2.2rem; place-items: center; border-radius: 50%; color: #fff; background: var(--coral); font-size: 1rem; transition: transform 220ms ease; }
-.room-card--featured:hover .room-cta b { transform: rotate(45deg); }
+.room-cta:hover b, .room-cta:focus-visible b { transform: rotate(45deg); }
 
 .dining { background: var(--paper); }
 .section-sidecopy { display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; }

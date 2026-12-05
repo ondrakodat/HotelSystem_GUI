@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { ReservationDto } from './dtos/ReservationDto'
 
-const props = defineProps<{ reservation: ReservationDto }>()
+const props = defineProps<{ reservation: ReservationDto; open?: boolean }>()
 const nights = computed(() => {
   const arrival = Date.parse(props.reservation.startOfReservation)
   const departure = Date.parse(props.reservation.endOfReservation)
@@ -11,7 +11,7 @@ const nights = computed(() => {
 </script>
 
 <template>
-  <details class="reservation-detail">
+  <details class="reservation-detail" :open="open">
     <summary>Detail rezervace</summary>
 
     <dl class="reservation-times">

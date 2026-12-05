@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { loadUserProfile } from '../services/loadUserProfile'
 import { logoutPerson } from '../services/authService'
 import AuthShell from './AuthShell.vue'
@@ -13,6 +13,11 @@ const loading = ref(true)
 const loadFailed = ref(false)
 const loggingOut = ref(false)
 const router = useRouter()
+const route = useRoute()
+const requestedReservation = computed(() => {
+  const reservation = route.query.reservation
+  return typeof reservation === 'string' ? reservation : undefined
+})
 
 async function handleLogout() {
   loggingOut.value = true
@@ -103,7 +108,7 @@ onMounted(loadProfile)
         </button>
       </div>
 
-      <ProfileReservations class="profile-reservations" />
+      <ProfileReservations class="profile-reservations" :requested-reservation="requestedReservation" />
     </div>
   </AuthShell>
 </template>

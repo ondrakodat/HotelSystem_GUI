@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { loadUserReservations } from '../services/loadUserReservations'
 import { getHotelDate } from '../utils/hotelDate'
 import ReservationCancellation from './ReservationCancellation.vue'
@@ -7,6 +7,7 @@ import ReservationDetails from './ReservationDetails.vue'
 import type { ReservationDto } from './dtos/ReservationDto'
 import { roomTypeLabels } from './enums/RoomType'
 
+const props = defineProps<{ requestedReservation?: string }>()
 const reservations = ref<ReservationDto[]>([])
 const filter = ref<'all' | 'current' | 'past' | 'cancelled'>('all')
 const filterSelect = ref<HTMLSelectElement | null>(null)
@@ -16,6 +17,10 @@ const loadFailed = ref(false)
 const stayDate = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeZone: 'UTC' })
 const price = new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK' })
 const paymentStatuses = { UNPAID: 'Nezaplaceno' } satisfies Record<ReservationDto['paymentStatus'], string>
+
+const requestedReservationId = computed(() => reservations.value.find(
+  (reservation) => String(reservation.id) === props.requestedReservation,
+)?.id)
 
 const visibleReservations = computed(() => {
   if (filter.value === 'all') return reservations.value
@@ -29,6 +34,16 @@ const visibleReservations = computed(() => {
     const hasEnded = reservation.endOfReservation < today
     return filter.value === 'past' ? hasEnded : !hasEnded
   })
+})
+
+watch(requestedReservationId, async (id) => {
+  if (id === undefined) return
+
+  filter.value = 'all'
+  await nextTick()
+  if (id === requestedReservationId.value) {
+    document.getElementById(`profile-reservation-${id}`)?.focus()
+  }
 })
 
 async function updateCancelledReservation(reservation: ReservationDto) {
@@ -80,7 +95,12 @@ onMounted(loadReservations)
 
     <ul v-else class="reservation-list">
       <li v-for="reservation in visibleReservations" :key="reservation.id" class="reservation-card">
-        <h4>Rezervace č. {{ reservation.id }}</h4>
+        <h4
+          :id="`profile-reservation-${reservation.id}`"
+          :tabindex="reservation.id === requestedReservationId ? -1 : undefined"
+        >
+          Rezervace č. {{ reservation.id }}
+        </h4>
         <p v-if="reservation.cancelledAt" class="reservation-status">
           Stornováno
           <time :datetime="reservation.cancelledAt">
@@ -120,7 +140,7 @@ onMounted(loadReservations)
             <dd>{{ paymentStatuses[reservation.paymentStatus] }}</dd>
           </div>
         </dl>
-        <ReservationDetails :reservation="reservation" />
+        <ReservationDetails :reservation="reservation" :open="reservation.id === requestedReservationId" />
         <ReservationCancellation
           v-if="reservation.cancellable && !reservation.cancelledAt"
           :reservation-id="reservation.id"
@@ -151,6 +171,7 @@ onMounted(loadReservations)
 
 .reservation-card h4 {
   margin: 0;
+  scroll-margin-top: 6rem;
   font-family: 'Iowan Old Style', Baskerville, serif;
   font-size: 1.4rem;
   font-weight: 400;

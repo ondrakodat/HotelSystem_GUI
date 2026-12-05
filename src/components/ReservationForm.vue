@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { createReservation } from '../services/createReservationService'
 import { useAuthStore } from '../stores/authStores'
 import { getHotelDate } from '../utils/hotelDate'
 import AuthShell from './AuthShell.vue'
-import { roomTypeLabels, type RoomType } from './enums/RoomType'
+import { isRoomType, roomTypeLabels, type RoomType } from './enums/RoomType'
 
 const authStore = useAuthStore()
+const route = useRoute()
 const roomType = ref<RoomType | ''>('')
 const startOfReservation = ref('')
 const endOfReservation = ref('')
@@ -25,6 +27,10 @@ const isSubmitting = ref(false)
 const reservationId = ref<number | null>(null)
 const confirmation = ref<HTMLElement | null>(null)
 const roomSelect = ref<HTMLSelectElement | null>(null)
+
+watch(() => route.query.roomType, (value) => {
+  roomType.value = isRoomType(value) ? value : ''
+}, { immediate: true })
 
 async function reserveRoom() {
   if (isSubmitting.value || authStore.isAuthenticated !== true) return
@@ -106,9 +112,17 @@ async function startNewReservation() {
       <p ref="confirmation" class="auth-success" tabindex="-1">
         Rezervace č. {{ reservationId }} byla úspěšně vytvořena.
       </p>
-      <button class="auth-submit" type="button" @click="startNewReservation">
-        Vytvořit další rezervaci
-      </button>
+      <div class="reservation-confirmation-actions">
+        <RouterLink
+          class="auth-submit reservation-link"
+          :to="{ path: '/profile', query: { reservation: reservationId } }"
+        >
+          Zobrazit rezervaci
+        </RouterLink>
+        <button class="auth-submit reservation-new" type="button" @click="startNewReservation">
+          Vytvořit další rezervaci
+        </button>
+      </div>
     </div>
 
     <form v-else class="auth-form" :aria-busy="isSubmitting" @submit.prevent="reserveRoom">
@@ -184,8 +198,8 @@ async function startNewReservation() {
 
       <RouterLink
         v-if="authStore.isAuthenticated === false"
-        class="auth-submit reservation-login"
-        :to="{ path: '/login', query: { next: '/reservation' } }"
+        class="auth-submit reservation-link"
+        :to="{ path: '/login', query: { next: '/reservation', roomType: roomType || undefined } }"
       >
         Přihlásit se a pokračovat
       </RouterLink>
@@ -253,11 +267,21 @@ async function startNewReservation() {
   gap: 0.75rem 1.5rem;
 }
 
-.reservation-login {
+.reservation-link {
   display: grid;
   place-items: center;
   text-align: center;
   text-decoration: none;
+}
+
+.reservation-confirmation-actions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.reservation-new {
+  color: var(--auth-ink);
+  background: transparent;
 }
 
 @media (max-width: 760px) {
