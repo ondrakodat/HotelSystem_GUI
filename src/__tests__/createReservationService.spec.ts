@@ -25,6 +25,7 @@ describe('createReservation', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('renews an expired session and retries the same reservation once', async () => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
     const fetchMock = vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(new Response(null, { status: 200 }))
       .mockResolvedValueOnce(new Response(null, { status: 403 }))
@@ -38,6 +39,10 @@ describe('createReservation', () => {
       .mockResolvedValueOnce(Response.json({ id: 42 }, { status: 201 }))
 
     await expect(createReservation(reservation)).resolves.toEqual({ id: 42 })
+    expect(log).toHaveBeenCalledExactlyOnceWith('Rezervace vytvořena', {
+      status: 201,
+      reservationId: 42,
+    })
 
     const [refreshUrl, refreshRequest] = fetchMock.mock.calls[5]!
     expect(refreshUrl).toBe('/api/auth/refresh')
@@ -66,12 +71,14 @@ describe('createReservation', () => {
   })
 
   it('keeps a forbidden response when the user is still signed in', async () => {
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
     const fetchMock = vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(new Response(null, { status: 200 }))
       .mockResolvedValueOnce(new Response('Access denied', { status: 403 }))
       .mockResolvedValueOnce(new Response(null, { status: 200 }))
 
     await expect(createReservation(reservation)).rejects.toThrow('Access denied')
+    expect(log).not.toHaveBeenCalled()
     expect(useAuthStore().isAuthenticated).toBe(true)
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       '/api/auth/csrf',

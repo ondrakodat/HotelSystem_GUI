@@ -9,5 +9,7 @@ export async function createReservation(reservationDto: CreateReservationDto): P
     body: JSON.stringify(reservationDto),
   })
 
-  return response.json()
+  const reservation: { id: number } = await response.json()
+  console.info('Rezervace vytvořena', { status: response.status, reservationId: reservation.id })
+  return reservation
 }
