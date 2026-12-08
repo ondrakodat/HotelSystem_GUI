@@ -1,14 +1,23 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import type { RestaurantType } from '../services/restaurantMenuService'
 import { useAuthStore } from '../stores/authStores'
+import DailyRestaurantMenu from './DailyRestaurantMenu.vue'
 import { RoomType, roomTypeLabels } from './enums/RoomType'
 
 const authStore = useAuthStore()
 const restaurantSlide = ref(0)
 const wellnessSlide = ref(0)
 
-const restaurants = [
+const restaurants: {
+  type: RestaurantType
+  name: string
+  eyebrow: string
+  description: string
+  image: string
+}[] = [
   {
+    type: 'HORIZONT',
     name: 'Horizont',
     eyebrow: 'Lokální kuchyně · večerní menu',
     description:
@@ -16,6 +25,7 @@ const restaurants = [
     image: '/images/Restaurace_Horizont/Horizont_Pozadi.jpg',
   },
   {
+    type: 'PANORAMA',
     name: 'Panorama',
     eyebrow: 'Výhled · snídaně · signature bar',
     description:
@@ -206,8 +216,11 @@ function nextRestaurant() {
         </div>
         <div class="section-sidecopy">
           <p>Dvě restaurace, dva odlišné pohledy na sezónní kuchyni a jeden společný základ: poctivé suroviny.</p>
-          <RouterLink v-if="authStore.isAuthenticated" class="outline-link" to="/profile">Rezervovat stůl</RouterLink>
-          <a v-else class="outline-link" href="#kontakt">Rezervovat stůl</a>
+          <div class="dining-actions">
+            <a class="outline-link" href="#denni-menu">Denní menu</a>
+            <RouterLink v-if="authStore.isAuthenticated" class="outline-link" to="/profile">Rezervovat stůl</RouterLink>
+            <a v-else class="outline-link" href="#kontakt">Rezervovat stůl</a>
+          </div>
         </div>
       </div>
 
@@ -249,6 +262,7 @@ function nextRestaurant() {
           </div>
         </div>
       </div>
+      <DailyRestaurantMenu id="denni-menu" v-model="restaurantSlide" :restaurants="restaurants" />
     </section>
 
     <section id="wellness" class="wellness page-section" aria-labelledby="wellness-title">
@@ -424,9 +438,10 @@ function nextRestaurant() {
 
 .dining { background: var(--paper); }
 .section-sidecopy { display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; }
+.dining-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 .dining-feature { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(20rem, .75fr); min-height: 42rem; background: var(--paper-deep); }
-.dining-image { min-height: 36rem; overflow: hidden; }
-.dining-image img { width: 100%; height: 100%; object-fit: cover; }
+.dining-image { position: relative; min-height: 36rem; overflow: hidden; }
+.dining-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .dining-copy { display: flex; flex-direction: column; justify-content: space-between; padding: clamp(2rem, 5vw, 4.5rem); }
 .dining-copy h3 { margin: 1.2rem 0 1.6rem; color: var(--coral); font-family: 'Iowan Old Style', Baskerville, serif; font-size: clamp(3.5rem, 6vw, 6rem); font-weight: 400; letter-spacing: -.05em; }
 .body-copy { max-width: 30rem; margin: 0; line-height: 1.8; }
