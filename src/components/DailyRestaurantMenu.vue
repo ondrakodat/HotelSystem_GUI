@@ -18,6 +18,10 @@ const selectedDate = ref(getHotelDate())
 const menu = ref<DailyRestaurantMenu | null>(null)
 const failed = ref(false)
 const retry = ref(0)
+const minDate = '0001-01-01'
+const maxDate = '9999-12-31'
+const minDateTime = Date.parse(minDate)
+const maxDateTime = Date.parse(maxDate)
 
 const courseLabels: Record<MenuCourse, string> = {
   STARTER: 'Předkrm',
@@ -43,7 +47,7 @@ const weekDays = computed(() => {
     return day
   })
   return days
-    .filter((day) => day.getUTCFullYear() >= 1 && day.getUTCFullYear() <= 9999)
+    .filter((day) => day.getTime() >= minDateTime && day.getTime() <= maxDateTime)
     .map((day) => {
       return {
         date: day.toISOString().slice(0, 10),
@@ -53,6 +57,13 @@ const weekDays = computed(() => {
       }
     })
 })
+
+function shiftWeek(weeks: -1 | 1) {
+  const date = new Date(selectedDate.value)
+  const shifted = date.setUTCDate(date.getUTCDate() + weeks * 7)
+  const boundedDate = new Date(Math.min(maxDateTime, Math.max(minDateTime, shifted)))
+  selectedDate.value = boundedDate.toISOString().slice(0, 10)
+}
 
 function chooseDate(event: Event) {
   const input = event.target as HTMLInputElement
@@ -100,25 +111,40 @@ watch(
     </div>
 
     <div class="menu-calendar">
-      <div class="week-days" role="group" aria-label="Dny v týdnu">
-        <button
-          v-for="day in weekDays"
-          :key="day.date"
-          type="button"
-          :aria-pressed="selectedDate === day.date"
-          :aria-label="day.accessibleLabel"
-          @click="selectedDate = day.date"
-        >
-          <span>{{ day.label }}</span>
-          <strong>{{ day.day }}.</strong>
-        </button>
+      <div class="menu-week">
+        <div class="week-navigation" role="group" aria-label="Přepínání týdnů">
+          <button type="button" :disabled="weekDays[0]?.date === minDate" @click="shiftWeek(-1)">
+            Předchozí týden
+          </button>
+          <button type="button" @click="selectedDate = getHotelDate()">Dnes</button>
+          <button
+            type="button"
+            :disabled="weekDays[weekDays.length - 1]?.date === maxDate"
+            @click="shiftWeek(1)"
+          >
+            Další týden
+          </button>
+        </div>
+        <div class="week-days" role="group" aria-label="Dny v týdnu">
+          <button
+            v-for="day in weekDays"
+            :key="day.date"
+            type="button"
+            :aria-pressed="selectedDate === day.date"
+            :aria-label="day.accessibleLabel"
+            @click="selectedDate = day.date"
+          >
+            <span>{{ day.label }}</span>
+            <strong>{{ day.day }}.</strong>
+          </button>
+        </div>
       </div>
       <label class="date-picker">
         Vybrat datum
         <input
           type="date"
-          min="0001-01-01"
-          max="9999-12-31"
+          :min="minDate"
+          :max="maxDate"
           :value="selectedDate"
           @change="chooseDate"
         />
@@ -192,6 +218,7 @@ watch(
 }
 
 .restaurant-options button,
+.week-navigation button,
 .week-days button,
 .date-picker input,
 .retry-button {
@@ -201,6 +228,7 @@ watch(
 }
 
 .restaurant-options button,
+.week-navigation button,
 .week-days button,
 .retry-button {
   cursor: pointer;
@@ -221,6 +249,7 @@ watch(
 }
 
 .restaurant-options button[aria-pressed='false']:hover,
+.week-navigation button:enabled:hover,
 .week-days button[aria-pressed='false']:hover,
 .retry-button:hover {
   background: #e7e2d7;
@@ -235,9 +264,26 @@ watch(
   margin-top: 1.65rem;
 }
 
-.week-days {
+.menu-week {
   display: grid;
   flex: 1 1 26rem;
+  min-width: 0;
+  gap: 0.65rem;
+}
+
+.week-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.week-navigation button:disabled {
+  color: #77786e;
+  cursor: default;
+}
+
+.week-days {
+  display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: clamp(0.2rem, 0.7vw, 0.65rem);
 }
@@ -381,7 +427,8 @@ watch(
   margin: 0 0 0.75rem;
 }
 
-.retry-button {
+.retry-button,
+.week-navigation button {
   border: 1px solid #c9c4b8;
   padding: 0.45rem 0.8rem;
   background: transparent;
