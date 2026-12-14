@@ -31,6 +31,7 @@ const courseLabels: Record<MenuCourse, string> = {
 }
 const shortWeekday = new Intl.DateTimeFormat('cs-CZ', { weekday: 'short', timeZone: 'UTC' })
 const longDate = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'full', timeZone: 'UTC' })
+const weekRangeFormat = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeZone: 'UTC' })
 const price = new Intl.NumberFormat('cs-CZ', {
   style: 'currency',
   currency: 'CZK',
@@ -56,6 +57,17 @@ const weekDays = computed(() => {
         accessibleLabel: longDate.format(day),
       }
     })
+})
+
+const weekRange = computed(() => {
+  const days = weekDays.value
+  const firstDay = days[0]
+  const lastDay = days[days.length - 1]
+  if (!firstDay || !lastDay) return ''
+
+  const start = weekRangeFormat.format(new Date(firstDay.date))
+  const end = weekRangeFormat.format(new Date(lastDay.date))
+  return `${start} – ${end}`
 })
 
 function shiftWeek(weeks: -1 | 1) {
@@ -125,6 +137,7 @@ watch(
             Další týden
           </button>
         </div>
+        <p class="week-range">{{ weekRange }}</p>
         <div class="week-days" role="group" aria-label="Dny v týdnu">
           <button
             v-for="day in weekDays"
@@ -280,6 +293,13 @@ watch(
 .week-navigation button:disabled {
   color: #77786e;
   cursor: default;
+}
+
+.week-range {
+  margin: 0;
+  color: #565950;
+  font-size: 0.85rem;
+  font-weight: 650;
 }
 
 .week-days {

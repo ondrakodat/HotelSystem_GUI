@@ -27,6 +27,17 @@ afterEach(() => {
 })
 
 describe('DailyRestaurantMenu week navigation', () => {
+  it('displays the dates of the visible week across the new year and after navigation', async () => {
+    const wrapper = mount(DailyRestaurantMenu, { props: { restaurants, modelValue: 0 } })
+    const range = wrapper.get('.week-range')
+
+    expect(range.text()).toBe('28. 12. 2026 – 3. 1. 2027')
+
+    await wrapper.get('.week-navigation button:last-child').trigger('click')
+
+    expect(range.text()).toBe('4. 1. 2027 – 10. 1. 2027')
+  })
+
   it('keeps the selected weekday when changing weeks and returns to the current hotel date', async () => {
     const wrapper = mount(DailyRestaurantMenu, { props: { restaurants, modelValue: 1 } })
     const [previousWeek, today, nextWeek] = wrapper.findAll('.week-navigation button')
